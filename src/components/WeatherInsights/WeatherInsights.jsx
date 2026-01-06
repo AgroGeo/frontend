@@ -12,6 +12,17 @@ import api from '@services/api';
 // Register Chart.js components
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Legend, Filler);
 
+// Helper function to format AI response (convert markdown to HTML)
+const formatAIResponse = (text) => {
+  if (!text) return '';
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')  // Bold
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')               // Italic
+    .replace(/\n\n/g, '</p><p>')                        // Paragraphs
+    .replace(/\n/g, '<br>')                             // Line breaks
+    .replace(/^(.*)$/gm, (match) => match.startsWith('•') || match.startsWith('-') ? `<li>${match.slice(1).trim()}</li>` : match);
+};
+
 // Helper function to get weather icon and condition
 const getWeatherIconAndCondition = (day) => {
   const precipitation = parseFloat(day.precipitation) || 0;
@@ -827,7 +838,10 @@ const WeatherInsights = () => {
                 </div>
                 <div className="flex-1 pr-8">
                   <p className="text-xs font-semibold text-orange-600 dark:text-orange-400 mb-2">AI Response:</p>
-                  <p className="text-base text-gray-800 dark:text-gray-200 leading-relaxed">{chatResponse}</p>
+                  <div
+                    className="text-base text-gray-800 dark:text-gray-200 leading-relaxed prose prose-sm dark:prose-invert max-w-none"
+                    dangerouslySetInnerHTML={{ __html: formatAIResponse(chatResponse) }}
+                  />
                 </div>
               </div>
             </div>

@@ -1,0 +1,6 @@
+/*
+  Netlify _redirects file
+  This tells Netlify to serve index.html for all routes,
+  allowing React Router to handle client-side routing.
+*/
+/*    /index.html   200

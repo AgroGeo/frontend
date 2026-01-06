@@ -78,31 +78,71 @@ axiosInstance.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    // Create enhanced error object with status badge info
+    const enhancedError = {
+      ...error,
+      statusCode: null,
+      statusBadge: null,
+      userMessage: 'An unexpected error occurred',
+      technicalMessage: error.message
+    };
+
     if (error.code === 'ECONNABORTED') {
       console.error('Request timeout:', error.message);
-      error.message = 'Request timeout - Please try again';
+      enhancedError.statusCode = 'TIMEOUT';
+      enhancedError.statusBadge = { label: 'Timeout', color: 'orange' };
+      enhancedError.userMessage = '⏱️ Request timeout - Server took too long to respond. Please try again.';
     } else if (error.response) {
       // Server responded with error status
       const status = error.response.status;
-      const message = error.response.data?.message || error.message;
+      const serverMessage = error.response.data?.message || error.response.data?.detail || error.response.data?.error;
 
-      if (status === 401) {
-        // Unauthorized - clear token
+      enhancedError.statusCode = status;
+
+      // Set badge and message based on status code
+      if (status === 400) {
+        enhancedError.statusBadge = { label: '400 Bad Request', color: 'yellow' };
+        enhancedError.userMessage = `⚠️ Bad Request: ${serverMessage || 'Please check your input and try again.'}`;
+      } else if (status === 401) {
+        enhancedError.statusBadge = { label: '401 Unauthorized', color: 'red' };
+        enhancedError.userMessage = '🔒 Session expired. Please log in again.';
+        // Clear auth token
         localStorage.removeItem('authToken');
         localStorage.removeItem('user');
         console.error('Authentication failed - token cleared');
+      } else if (status === 403) {
+        enhancedError.statusBadge = { label: '403 Forbidden', color: 'red' };
+        enhancedError.userMessage = '🚫 Access denied. You don\'t have permission to perform this action.';
       } else if (status === 404) {
+        enhancedError.statusBadge = { label: '404 Not Found', color: 'gray' };
+        enhancedError.userMessage = `📭 ${serverMessage || 'The requested resource was not found.'}`;
         console.error('API endpoint not found:', error.config?.url);
-      } else if (status === 500) {
-        console.error('Server error:', message);
+      } else if (status === 429) {
+        enhancedError.statusBadge = { label: '429 Rate Limited', color: 'orange' };
+        enhancedError.userMessage = '🚦 Too many requests. Please wait a moment and try again.';
+      } else if (status >= 500) {
+        enhancedError.statusBadge = { label: `${status} Server Error`, color: 'red' };
+        enhancedError.userMessage = '🔧 Server error. Our team has been notified. Please try again later.';
+        console.error('Server error:', serverMessage || status);
+      } else {
+        enhancedError.statusBadge = { label: `${status} Error`, color: 'gray' };
+        enhancedError.userMessage = serverMessage || `Error ${status}: Something went wrong.`;
       }
 
-      error.message = message;
+      enhancedError.message = enhancedError.userMessage;
     } else if (error.request) {
       // Request made but no response
+      enhancedError.statusCode = 'NETWORK';
+      enhancedError.statusBadge = { label: 'Network Error', color: 'red' };
+      enhancedError.userMessage = '📡 Network error - Please check your internet connection.';
       console.error('No response from server:', error.message);
-      error.message = 'Network error - Please check your connection';
     }
+
+    // Attach enhanced info to error
+    error.statusCode = enhancedError.statusCode;
+    error.statusBadge = enhancedError.statusBadge;
+    error.userMessage = enhancedError.userMessage;
+    error.message = enhancedError.userMessage;
 
     return Promise.reject(error);
   }

@@ -4,11 +4,22 @@ import { useNotifications } from '@contexts/NotificationContext';
 import { useUser } from '@contexts/UserContext';
 import useTranslation from '@utils/translations';
 import { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+
+// Route to page info mapping
+const routeInfo = {
+    '/dashboard': { name: 'Dashboard', icon: 'fa-home', gradient: 'from-blue-500 to-cyan-500' },
+    '/yield-forecasting': { name: 'Yield Forecasting', icon: 'fa-chart-line', gradient: 'from-emerald-500 to-teal-500' },
+    '/farm-management': { name: 'Farm Management', icon: 'fa-tractor', gradient: 'from-amber-500 to-orange-500' },
+    '/crop-advisor': { name: 'Crop Advisor', icon: 'fa-seedling', gradient: 'from-purple-500 to-pink-500' },
+    '/weather-insights': { name: 'Weather Insights', icon: 'fa-cloud-sun', gradient: 'from-orange-500 to-red-500' },
+};
+
 
 const Header = () => {
     const { toggleSidebar } = useApp();
     const { location, getUserLocation, isLoadingLocation } = useLocationContext();
+    const routeLocation = useLocation(); // React Router location
     const {
         notifications,
         unreadCount,
@@ -18,6 +29,9 @@ const Header = () => {
         fetchNotifications
     } = useNotifications();
     const { t } = useTranslation();
+
+    // Get current page info based on route
+    const currentPage = routeInfo[routeLocation.pathname] || { name: 'Dashboard', icon: 'fa-home', gradient: 'from-blue-500 to-cyan-500' };
 
     const [showNotifications, setShowNotifications] = useState(false);
     const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -201,7 +215,7 @@ const Header = () => {
     return (
         <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-gray-200 dark:border-slate-800 shadow-md backdrop-blur-sm bg-opacity-95 dark:bg-opacity-95">
             <div className="px-4 md:px-6 py-3 flex items-center justify-between">
-                {/* Left Side - Menu + Brand */}
+                {/* Left Side - Menu + Current Page */}
                 <div className="flex items-center gap-2 sm:gap-3">
                     <button
                         onClick={toggleSidebar}
@@ -210,17 +224,16 @@ const Header = () => {
                         <i className="fas fa-bars text-base"></i>
                     </button>
 
+                    {/* Current Page Indicator */}
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <img
-                            src="/agrogenius-logo.png"
-                            alt="AgroGenius"
-                            className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-lg object-cover"
-                        />
-                        <div className="hidden sm:block">
-                            <h2 className="text-lg md:text-2xl font-bold text-gray-900 dark:text-white">
-                                AgroGenius
+                        <div className={`w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br ${currentPage.gradient} rounded-xl flex items-center justify-center shadow-lg`}>
+                            <i className={`fas ${currentPage.icon} text-white text-base sm:text-lg`}></i>
+                        </div>
+                        <div>
+                            <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-white">
+                                {currentPage.name}
                             </h2>
-                            <p className="text-xs md:text-sm text-gray-500 dark:text-slate-400 hidden md:block">Intelligent Farm Management</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 hidden sm:block">AgroGenius</p>
                         </div>
                     </div>
                 </div>
