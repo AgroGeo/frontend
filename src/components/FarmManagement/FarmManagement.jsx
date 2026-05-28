@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '@contexts/UserContext';
 import api from '@services/api';
@@ -43,10 +43,10 @@ const FarmManagement = () => {
     const [activities, setActivities] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isLoadingDetails, setIsLoadingDetails] = useState(false);
-    const [error, setError] = useState('');
+    const [_error, setError] = useState('');
 
     // Modals
-    const [showAddCropModal, setShowAddCropModal] = useState(false);
+    const [_showAddCropModal, setShowAddCropModal] = useState(false);
     const [showLogActivityModal, setShowLogActivityModal] = useState(false);
     const [showStageModal, setShowStageModal] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
@@ -145,7 +145,7 @@ const FarmManagement = () => {
         }
     };
 
-    const handleAddCrop = async () => {
+    const _handleAddCrop = async () => {
         if (!selectedFarm || !newCrop.crop_name || !newCrop.area_hectares) return;
 
         try {

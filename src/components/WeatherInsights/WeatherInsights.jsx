@@ -5,8 +5,6 @@ import { useWeather } from '@contexts/WeatherContext';
 import { useLocation } from '@contexts/LocationContext';
 import { useUser } from '@contexts/UserContext';
 import { useFarm } from '@contexts/FarmContext';
-import useTranslation from '@utils/translations';
-import LoadingSpinner from '@components/common/LoadingSpinner';
 import api from '@services/api';
 
 // Register Chart.js components
@@ -42,14 +40,13 @@ const getWeatherIconAndCondition = (day) => {
 };
 
 const WeatherInsights = () => {
-  const { t } = useTranslation();
-  const { weatherData, isLoadingWeather, refreshWeather } = useWeather();
+  const { weatherData, isLoadingWeather } = useWeather();
   const { location, updateLocation } = useLocation();
   const { getUserId } = useUser();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const [_isSearching, setIsSearching] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chatResponse, setChatResponse] = useState('');
   const [isSending, setIsSending] = useState(false);
@@ -324,17 +321,6 @@ const WeatherInsights = () => {
     responsive: true,
     maintainAspectRatio: false,
     plugins: { legend: { position: 'top' } },
-  };
-
-  // Alert type styling
-  const alertTypeStyles = {
-    rain: { icon: 'fa-cloud-rain', color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-900/20 border-blue-500' },
-    heat: { icon: 'fa-temperature-high', color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-900/20 border-red-500' },
-    cold: { icon: 'fa-snowflake', color: 'text-cyan-500', bg: 'bg-cyan-50 dark:bg-cyan-900/20 border-cyan-500' },
-    wind: { icon: 'fa-wind', color: 'text-gray-500', bg: 'bg-gray-50 dark:bg-gray-900/20 border-gray-500' },
-    vegetation: { icon: 'fa-leaf', color: 'text-green-500', bg: 'bg-green-50 dark:bg-green-900/20 border-green-500' },
-    drought: { icon: 'fa-sun', color: 'text-yellow-500', bg: 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-500' },
-    default: { icon: 'fa-exclamation-triangle', color: 'text-orange-500', bg: 'bg-orange-50 dark:bg-orange-900/20 border-orange-500' },
   };
 
   const alertSeverityStyles = {

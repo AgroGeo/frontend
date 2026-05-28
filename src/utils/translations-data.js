@@ -98,7 +98,6 @@ export const TRANSLATIONS = {
         submit: 'Submit',
         cancel: 'Cancel',
         close: 'Close',
-        save: 'Save',
         
         // Weather Conditions
         sunny: 'Sunny',
@@ -129,7 +128,6 @@ export const TRANSLATIONS = {
         
         // Units
         kg_ha: 'kg/ha',
-        hectares: 'hectares',
         mm: 'mm',
         celsius: '°C',
         
@@ -245,7 +243,6 @@ export const TRANSLATIONS = {
         submit: 'إرسال',
         cancel: 'إلغاء',
         close: 'إغلاق',
-        save: 'حفظ',
         
         // Weather Conditions
         sunny: 'مشمس',
@@ -276,7 +273,6 @@ export const TRANSLATIONS = {
         
         // Units
         kg_ha: 'كجم/هكتار',
-        hectares: 'هكتار',
         mm: 'مم',
         celsius: '°م',
         
@@ -392,7 +388,6 @@ export const TRANSLATIONS = {
         submit: 'जमा करें',
         cancel: 'रद्द करें',
         close: 'बंद करें',
-        save: 'सहेजें',
         
         // Weather Conditions
         sunny: 'धूप',
@@ -423,7 +418,6 @@ export const TRANSLATIONS = {
         
         // Units
         kg_ha: 'किग्रा/हेक्टेयर',
-        hectares: 'हेक्टेयर',
         mm: 'मिमी',
         celsius: '°से',
         
@@ -539,7 +533,6 @@ export const TRANSLATIONS = {
         submit: 'جمع کریں',
         cancel: 'منسوخ کریں',
         close: 'بند کریں',
-        save: 'محفوظ کریں',
         
         // Weather Conditions
         sunny: 'دھوپ',
@@ -570,7 +563,6 @@ export const TRANSLATIONS = {
         
         // Units
         kg_ha: 'کلوگرام/ہیکٹیئر',
-        hectares: 'ہیکٹیئر',
         mm: 'ملی میٹر',
         celsius: '°سی',
         
@@ -593,4 +585,3 @@ export const TRANSLATIONS = {
 
 // Export for ES modules
 export default TRANSLATIONS;
-

@@ -23,7 +23,6 @@ const MapComponent = ({
   const mapInstanceRef = useRef(null);
   const markerRef = useRef(null);
   const drawnLayersRef = useRef(null);
-  const drawControlRef = useRef(null);
   const baseLayersRef = useRef({});
   const isDrawingRef = useRef(false);
   const currentDrawHandlerRef = useRef(null);
@@ -135,7 +134,7 @@ const MapComponent = ({
     });
 
     // Handle deleted event from Leaflet.Draw edit toolbar
-    map.on(L.Draw.Event.DELETED, (e) => {
+    map.on(L.Draw.Event.DELETED, () => {
       // If all layers are deleted, notify parent
       if (drawnLayersRef.current && Object.keys(drawnLayersRef.current._layers).length === 0) {
         if (onAreaDrawn) {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLocation } from '@contexts/LocationContext';
 import { useUser } from '@contexts/UserContext';
@@ -456,7 +456,7 @@ const YieldForecasting = () => {
   };
 
   // Load user's farms when Save Farm modal opens
-  const loadFarmsForModal = async () => {
+  const _loadFarmsForModal = async () => {
     try {
       const result = await api.getFarms(getUserId());
       setFarms(result.farms || []);
@@ -524,18 +524,6 @@ const YieldForecasting = () => {
     } finally {
       setIsAddingCrop(false);
     }
-  };
-
-  // Open Save Farm modal
-  const handleOpenSaveFarmModal = () => {
-    setNewFarmName(`Farm - ${selectedLocation.name?.split(',')[0] || 'My Farm'}`);
-    setShowSaveFarmModal(true);
-  };
-
-  // Open Add Crop modal for existing farm
-  const handleOpenAddCropModal = () => {
-    loadFarmsForModal();
-    setShowAddCropModal(true);
   };
 
   return (
@@ -990,8 +978,7 @@ const YieldForecasting = () => {
                       // Add crop to farm
                       api.addCropToFarm(targetFarmId, {
                         crop_name: yieldReport.crop_type,
-                        planted_date: new Date().toISOString().split('T')[0],
-                        current_stage: 'vegetative',
+                        current_stage: 'planning',
                         area_hectares: drawnArea?.area || editingFarm?.area_hectares || 1
                       }).then(() => {
                         setCropAdded(true);
@@ -1367,4 +1354,3 @@ const YieldForecasting = () => {
 };
 
 export default YieldForecasting;
-

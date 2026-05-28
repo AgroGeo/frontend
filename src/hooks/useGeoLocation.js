@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 
 /**
  * Custom hook for getting user's GPS location
@@ -118,4 +118,3 @@ export const useGeoLocation = (options = {}) => {
 };
 
 export default useGeoLocation;
-

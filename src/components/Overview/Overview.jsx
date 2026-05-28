@@ -34,7 +34,7 @@ const Overview = () => {
     const [isSending, setIsSending] = useState(false);
     const [sessionId, setSessionId] = useState(null);
     const [userFarms, setUserFarms] = useState([]);
-    const [isLoadingFarms, setIsLoadingFarms] = useState(true);
+    const [_isLoadingFarms, setIsLoadingFarms] = useState(true);
 
 
     useEffect(() => {

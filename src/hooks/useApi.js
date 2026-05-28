@@ -1,5 +1,4 @@
-import { useState, useCallback } from 'react';
-import { useApp } from '@contexts/AppContext';
+import { useState, useCallback, useEffect } from 'react';
 
 /**
  * Custom hook for API calls with loading, error handling, and language injection
@@ -9,8 +8,7 @@ import { useApp } from '@contexts/AppContext';
  */
 export const useApi = (apiFunction, options = {}) => {
   const { onSuccess, onError, immediate = false } = options;
-  const { language } = useApp();
-  
+
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(immediate);
   const [error, setError] = useState(null);
@@ -48,12 +46,11 @@ export const useApi = (apiFunction, options = {}) => {
     setLoading(false);
   }, []);
 
-  // Execute immediately if requested
-  useCallback(() => {
+  useEffect(() => {
     if (immediate) {
       execute();
     }
-  }, [])();
+  }, [execute, immediate]);
 
   return {
     data,
@@ -89,9 +86,9 @@ export const useFetch = (apiFunction, dependencies = []) => {
     }
   }, [apiFunction]);
 
-  useCallback(() => {
+  useEffect(() => {
     fetchData();
-  }, [fetchData, ...dependencies])();
+  }, [fetchData, ...dependencies]);
 
   return {
     data,
@@ -102,4 +99,3 @@ export const useFetch = (apiFunction, dependencies = []) => {
 };
 
 export default useApi;
-

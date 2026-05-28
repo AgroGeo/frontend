@@ -1,10 +1,10 @@
-import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
+import { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { useUser } from './UserContext';
 
 const LocationContext = createContext();
 
 export const LocationProvider = ({ children }) => {
-    const { user, isGuest } = useUser();
+    const { user } = useUser();
     const [selectedLocation, setSelectedLocation] = useState({
         lat: 24.4288,
         lng: 54.6157,

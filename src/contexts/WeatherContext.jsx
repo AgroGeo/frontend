@@ -1,6 +1,7 @@
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { useLocationContext } from './LocationContext';
+import { useNotifications } from './NotificationContext';
 
 const WeatherContext = createContext();
 
@@ -10,6 +11,7 @@ export const WeatherProvider = ({ children }) => {
   const [weatherAlerts, setWeatherAlerts] = useState([]);
   const [weatherRecommendations, setWeatherRecommendations] = useState([]);
   const { selectedLocation } = useLocationContext();
+  const { triggerWeatherAlerts } = useNotifications();
 
   const refreshWeather = useCallback(async () => {
     if (!selectedLocation?.lat || !selectedLocation?.lng) return;
@@ -32,22 +34,21 @@ export const WeatherProvider = ({ children }) => {
         // Only create notifications for truly critical conditions
         if (temperature > 40 || temperature < 5 || precipitation > 50 || wind_speed > 50) {
           try {
-            // Import dynamically to avoid circular dependencies
-            const notifModule = await import('./NotificationContext');
-            // Weather alerts will be created via the notification context
-            // This is handled by the NotificationContext.triggerWeatherAlerts
-            console.log('🔔 Critical weather detected, notification will be triggered');
+            await triggerWeatherAlerts(data);
           } catch (e) {
             // Notifications are optional, don't block weather fetch
           }
         }
       }
     } catch (error) {
+      if (error?.code === 'ERR_CANCELED' || error?.message?.toLowerCase().includes('cancel')) {
+        return;
+      }
       console.error('Error fetching weather:', error);
     } finally {
       setIsLoadingWeather(false);
     }
-  }, [selectedLocation]);
+  }, [selectedLocation, triggerWeatherAlerts]);
 
   useEffect(() => {
     refreshWeather();

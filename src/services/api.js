@@ -24,6 +24,24 @@ function getApiBaseUrl() {
 const API_BASE_URL = getApiBaseUrl();
 console.log('🌐 API Base URL:', API_BASE_URL);
 
+function getStoredUserId() {
+  try {
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    if (user?.id) return user.id.toString();
+    if (user?.guestId) return user.guestId;
+  } catch {
+    // Fall through to stored userId.
+  }
+  return localStorage.getItem('userId') || 'guest';
+}
+
+function withUserId(data = {}) {
+  return {
+    ...data,
+    user_id: data.user_id || getStoredUserId(),
+  };
+}
+
 // Create axios instance with default config
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -159,6 +177,39 @@ const TIMEOUT = {
 // Request cancellation tokens for weather API (prevent duplicate calls)
 const weatherRequestTokens = new Map();
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function pollJobResult(jobId, { timeoutMs = TIMEOUT.YIELD, intervalMs = 1000 } = {}) {
+  const startedAt = Date.now();
+
+  while (Date.now() - startedAt < timeoutMs) {
+    const response = await axiosInstance.get(`/jobs/${jobId}/`, {
+      timeout: TIMEOUT.FAST,
+    });
+    const job = response.data;
+
+    if (job.status === 'succeeded') {
+      return job.result;
+    }
+
+    if (job.status === 'failed') {
+      throw new Error(job.error?.message || 'Background job failed');
+    }
+
+    await sleep(intervalMs);
+  }
+
+  throw new Error('Background job timed out');
+}
+
+async function resolveQueuedResponse(response, options = {}) {
+  const data = response.data;
+  if (data?.status === 'queued' && data?.job_id) {
+    return pollJobResult(data.job_id, options);
+  }
+  return data;
+}
+
 // API Methods
 const api = {
   // ===== AUTHENTICATION =====
@@ -277,11 +328,14 @@ const api = {
 
     // Set appropriate content type for FormData
     if (data instanceof FormData) {
+      if (!data.has('user_id')) data.append('user_id', getStoredUserId());
       config.headers = { 'Content-Type': 'multipart/form-data' };
+    } else if (typeof data === 'object' && data !== null) {
+      data = withUserId({ ...data, async: data.async ?? true });
     }
 
     const response = await axiosInstance.post('/predict-yield/', data, config);
-    return response.data;
+    return resolveQueuedResponse(response, { timeoutMs: TIMEOUT.YIELD });
   },
 
   // ===== CROP ADVISOR / AGRO ASSISTANT =====
@@ -332,7 +386,7 @@ const api = {
       if (lat && lon) {
         // Use GET with coordinates - fast endpoint
         response = await axiosInstance.get('/weather/', {
-          params: { lat, lon, location: location || '' },
+          params: { lat, lon, location: location || '', async: true },
           timeout: TIMEOUT.FAST,
           cancelToken: source.token,
         });
@@ -340,7 +394,7 @@ const api = {
         // Use POST with location string
         response = await axiosInstance.post(
           '/weather/',
-          { location },
+          { location, async: true },
           {
             timeout: TIMEOUT.NORMAL,
             cancelToken: source.token,
@@ -350,7 +404,7 @@ const api = {
 
       // Remove token on success
       weatherRequestTokens.delete(requestKey);
-      return response.data;
+      return resolveQueuedResponse(response, { timeoutMs: TIMEOUT.NORMAL });
     } catch (error) {
       // Remove token on error (unless it was a cancel)
       if (!axios.isCancel(error)) {
@@ -370,16 +424,27 @@ const api = {
    * @returns {Promise<boolean>} Success status
    */
   async downloadReport(data) {
-    const response = await axiosInstance.post('/generate-report/', data, {
-      responseType: 'blob',
+    const response = await axiosInstance.post('/generate-report/', withUserId({ ...data, async: true }), {
       timeout: TIMEOUT.SLOW,
     });
+    const result = await resolveQueuedResponse(response, { timeoutMs: TIMEOUT.SLOW });
+
+    let blob;
+    let filename = `agrogenius-report-${Date.now()}.pdf`;
+    if (result?.content_base64) {
+      const binary = atob(result.content_base64);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      blob = new Blob([bytes], { type: result.content_type || 'application/pdf' });
+      filename = result.filename || filename;
+    } else {
+      blob = new Blob([result], { type: 'application/pdf' });
+    }
 
     // Create download link
-    const url = window.URL.createObjectURL(new Blob([response.data]));
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `agrogenius-report-${Date.now()}.pdf`);
+    link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -398,12 +463,14 @@ const api = {
    * @returns {Promise<Object>} Chat response
    */
   async sendChatMessage(sessionId, message, context = null) {
-    const data = { content: message };
+    const data = { content: message, user_id: getStoredUserId(), async: true };
     if (context) {
-      data.context = context;
+      data.context = withUserId(context);
     }
-    const response = await axiosInstance.post(`/chat/${sessionId}/send_message/`, data);
-    return response.data;
+    const response = await axiosInstance.post(`/chat/${sessionId}/send_message/`, data, {
+      timeout: TIMEOUT.SLOW,
+    });
+    return resolveQueuedResponse(response, { timeoutMs: TIMEOUT.SLOW });
   },
 
   /**
@@ -412,7 +479,7 @@ const api = {
    * @returns {Promise<Object>} New session data
    */
   async createChatSession(title = 'New Chat Session') {
-    const response = await axiosInstance.post('/chat/', { title });
+    const response = await axiosInstance.post('/chat/', withUserId({ title }));
     return response.data;
   },
 
@@ -439,7 +506,9 @@ const api = {
    * @returns {Promise<Object>} Updated notification
    */
   async markNotificationRead(notificationId) {
-    const response = await axiosInstance.post(`/notifications/${notificationId}/mark_read/`);
+    const response = await axiosInstance.post(`/notifications/${notificationId}/mark_read/`, {
+      user_id: getStoredUserId(),
+    });
     return response.data;
   },
 
@@ -486,7 +555,7 @@ const api = {
    * @returns {Promise<Object>} Created notification
    */
   async createNotification(notificationData) {
-    const response = await axiosInstance.post('/notifications/create-notification/', notificationData);
+    const response = await axiosInstance.post('/notifications/create-notification/', withUserId(notificationData));
     return response.data;
   },
 
@@ -524,7 +593,7 @@ const api = {
    * @returns {Promise<Object>} { status, farm }
    */
   async createFarm(farmData) {
-    const response = await axiosInstance.post('/farms/', farmData, {
+    const response = await axiosInstance.post('/farms/', withUserId(farmData), {
       timeout: TIMEOUT.NORMAL,
     });
     return response.data;
@@ -537,6 +606,7 @@ const api = {
    */
   async getFarm(farmId) {
     const response = await axiosInstance.get(`/farms/${farmId}/`, {
+      params: { user_id: getStoredUserId() },
       timeout: TIMEOUT.FAST,
     });
     return response.data;
@@ -549,6 +619,7 @@ const api = {
    */
   async getFarmDashboard(farmId) {
     const response = await axiosInstance.get(`/farms/${farmId}/dashboard/`, {
+      params: { user_id: getStoredUserId() },
       timeout: TIMEOUT.NORMAL,
     });
     return response.data;
@@ -561,7 +632,7 @@ const api = {
    * @returns {Promise<Object>} { status, crop }
    */
   async addCropToFarm(farmId, cropData) {
-    const response = await axiosInstance.post(`/farms/${farmId}/add_crop/`, cropData, {
+    const response = await axiosInstance.post(`/farms/${farmId}/add_crop/`, withUserId(cropData), {
       timeout: TIMEOUT.FAST,
     });
     return response.data;
@@ -578,6 +649,7 @@ const api = {
     const response = await axiosInstance.post(`/farms/${farmId}/update_stage/`, {
       crop_id: cropId,
       stage: stage,
+      user_id: getStoredUserId(),
     }, {
       timeout: TIMEOUT.FAST,
     });
@@ -595,6 +667,7 @@ const api = {
     const response = await axiosInstance.post(`/farms/${farmId}/update_crop_details/`, {
       crop_id: cropId,
       details: details,
+      user_id: getStoredUserId(),
     }, {
       timeout: TIMEOUT.FAST,
     });
@@ -616,6 +689,7 @@ const api = {
       activity_type: activityType,
       title: title,
       description: description,
+      user_id: getStoredUserId(),
     }, {
       timeout: TIMEOUT.FAST,
     });
@@ -629,6 +703,7 @@ const api = {
    */
   async getFarmActivities(farmId) {
     const response = await axiosInstance.get(`/farms/${farmId}/activities/`, {
+      params: { user_id: getStoredUserId() },
       timeout: TIMEOUT.FAST,
     });
     return response.data;
@@ -641,7 +716,7 @@ const api = {
    * @returns {Promise<Object>} Updated farm
    */
   async updateFarm(farmId, data) {
-    const response = await axiosInstance.patch(`/farms/${farmId}/`, data, {
+    const response = await axiosInstance.patch(`/farms/${farmId}/`, withUserId(data), {
       timeout: TIMEOUT.FAST,
     });
     return response.data;
@@ -653,12 +728,20 @@ const api = {
    * @returns {Promise<boolean>} Success
    */
   async deleteFarm(farmId) {
-    await axiosInstance.delete(`/farms/${farmId}/`);
+    await axiosInstance.delete(`/farms/${farmId}/`, {
+      params: { user_id: getStoredUserId() },
+    });
     return true;
+  },
+
+  async getJobStatus(jobId) {
+    const response = await axiosInstance.get(`/jobs/${jobId}/`, {
+      timeout: TIMEOUT.FAST,
+    });
+    return response.data;
   },
 };
 
 // Export both the configured axios instance and API methods
 export { axiosInstance, API_BASE_URL, TIMEOUT };
 export default api;
-

@@ -1,11 +1,9 @@
 import { NavLink } from 'react-router-dom';
 import { useApp } from '@contexts/AppContext';
-import useTranslation from '@utils/translations';
 import UserProfile from './UserProfile';
 
 const Sidebar = () => {
     const { sidebarOpen, toggleSidebar, isDarkMode, toggleTheme, language, setLanguage } = useApp();
-    const { t } = useTranslation();
 
     const navItems = [
         { path: '/dashboard', icon: 'fa-home', label: 'Overview', gradient: 'from-blue-500 to-cyan-500' },

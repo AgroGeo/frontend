@@ -1,8 +1,4 @@
-import useTranslation from '@utils/translations';
-
 const EnvironmentalParams = ({ params, isLoading }) => {
-  const { t } = useTranslation();
-
   const parametersList = [
     { key: 'temperature', icon: 'fa-temperature-high', label: 'Temperature', unit: '°C', color: 'text-red-500', bg: 'bg-red-50 dark:bg-red-500/10' },
     { key: 'humidity', icon: 'fa-droplet', label: 'Humidity', unit: '%', color: 'text-blue-500', bg: 'bg-blue-50 dark:bg-blue-500/10' },

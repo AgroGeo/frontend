@@ -162,7 +162,6 @@ class WebSocketService {
     }
 
     // Determine based on current location
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const isProduction =
       window.location.hostname.includes('netlify.app') ||
       window.location.hostname.includes('netlify.com') ||
@@ -182,4 +181,3 @@ class WebSocketService {
 const websocketService = new WebSocketService();
 
 export default websocketService;
-

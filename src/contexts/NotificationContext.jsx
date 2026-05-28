@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { useUser } from './UserContext';
+import api from '@services/api';
 
 const NotificationContext = createContext();
 
@@ -11,11 +12,8 @@ export const useNotifications = () => {
   return context;
 };
 
-// Local storage key for tracking if welcome was shown
-const WELCOME_SHOWN_KEY = 'agrogenius_welcome_shown';
-
 export const NotificationProvider = ({ children }) => {
-  const { getUserId, user, isAuthenticated } = useUser();
+  const { getUserId, user } = useUser();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
@@ -26,7 +24,6 @@ export const NotificationProvider = ({ children }) => {
     setIsLoadingNotifications(true);
 
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
       const data = await api.getNotifications(userId, unreadOnly, limit);
 
@@ -45,7 +42,6 @@ export const NotificationProvider = ({ children }) => {
   // Mark notification as read
   const markAsRead = useCallback(async (notificationId) => {
     try {
-      const { default: api } = await import('@services/api');
       await api.markNotificationRead(notificationId);
 
       setNotifications(prev =>
@@ -63,7 +59,6 @@ export const NotificationProvider = ({ children }) => {
   // Mark all notifications as read
   const markAllAsRead = useCallback(async () => {
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
       await api.markAllNotificationsRead(userId);
 
@@ -80,7 +75,6 @@ export const NotificationProvider = ({ children }) => {
   // Delete all notifications
   const clearAll = useCallback(async () => {
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
       await api.clearAllNotifications(userId);
 
@@ -118,8 +112,6 @@ export const NotificationProvider = ({ children }) => {
     if (alreadyShown || hasShownWelcome.current) return;
 
     try {
-      const { default: api } = await import('@services/api');
-
       // Create welcome notification via API
       const response = await api.createNotification({
         type: 'welcome',
@@ -153,7 +145,7 @@ export const NotificationProvider = ({ children }) => {
   const triggerWeatherAlerts = useCallback(async (weatherData) => {
     if (!weatherData?.current) return [];
 
-    const { temperature, humidity, precipitation, wind_speed } = weatherData.current;
+    const { temperature, precipitation, wind_speed } = weatherData.current;
     const alerts = [];
 
     // Check for extreme conditions
@@ -202,7 +194,6 @@ export const NotificationProvider = ({ children }) => {
     // Create notifications for each alert (with deduplication on backend)
     if (alerts.length > 0) {
       try {
-        const { default: api } = await import('@services/api');
         const userId = getUserId();
 
         for (const alert of alerts) {
@@ -228,7 +219,6 @@ export const NotificationProvider = ({ children }) => {
    */
   const triggerYieldReportNotification = useCallback(async (cropName, predictedYield, farmName = 'Your Farm') => {
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
 
       const isLowYield = predictedYield < 2.0; // Below 2 tons/ha is considered low
@@ -257,7 +247,6 @@ export const NotificationProvider = ({ children }) => {
    */
   const triggerDiseasePestNotification = useCallback(async (issueType, issueName) => {
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
 
       await api.createNotification({
@@ -287,7 +276,6 @@ export const NotificationProvider = ({ children }) => {
     if (daysUntilHarvest !== 7 && daysUntilHarvest > 2) return;
 
     try {
-      const { default: api } = await import('@services/api');
       const userId = getUserId();
 
       const isUrgent = daysUntilHarvest <= 2;

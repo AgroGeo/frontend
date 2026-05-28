@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
-import useTranslation from '@utils/translations';
 
 const CropManagementForm = ({ onUpdate, initialValues = {} }) => {
-  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     variety: '',
     customVariety: '',
@@ -185,5 +183,4 @@ const CropManagementForm = ({ onUpdate, initialValues = {} }) => {
 };
 
 export default CropManagementForm;
-
 

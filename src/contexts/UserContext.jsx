@@ -42,14 +42,21 @@ export const UserProvider = ({ children }) => {
             const savedToken = localStorage.getItem('authToken');
             const savedUser = localStorage.getItem('user');
 
-            if (savedToken && savedUser) {
+            if (savedUser) {
                 try {
                     const parsedUser = JSON.parse(savedUser);
 
-                    // If it's a guest session, just restore it
+                    // Guest sessions do not have auth tokens, but they still
+                    // need access to the dashboard workflows.
                     if (parsedUser.type === 'guest') {
                         setUser(parsedUser);
                         setToken(null);
+                        setIsLoading(false);
+                        return;
+                    }
+
+                    if (!savedToken) {
+                        localStorage.removeItem('user');
                         setIsLoading(false);
                         return;
                     }

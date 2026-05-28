@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
 import useTranslation from '@utils/translations';
-import LoadingSpinner from '@components/common/LoadingSpinner';
 import api from '@services/api';
 import { useWeather } from '@contexts/WeatherContext';
 import { useLocation } from '@contexts/LocationContext';
@@ -251,6 +250,38 @@ const CropAdvisor = () => {
     } catch (error) {
       console.error('Error:', error);
 
+      // If session not found (404), create new session and retry once
+      if (error.response?.status === 404 && currentSessionId) {
+        console.log('Session not found, creating new session and retrying...');
+        try {
+          const newSession = await api.createChatSession();
+          setSessionId(newSession.id);
+
+          // Retry sending the message with new session
+          const context = {
+            user_id: getUserId()
+          };
+          if (location?.name) context.location = location.name;
+          if (weatherData?.current) {
+            context.weather = {
+              temperature: weatherData.current.temperature,
+              humidity: weatherData.current.humidity,
+              description: weatherData.current.description
+            };
+          }
+
+          const retryResponse = await api.sendChatMessage(newSession.id, messageContent, context);
+          const aiMessage = {
+            role: 'assistant',
+            content: retryResponse.response || retryResponse.ai_response || 'Response received.'
+          };
+          setMessages(prev => [...prev, aiMessage]);
+          return; // Success after retry
+        } catch (retryError) {
+          console.error('Retry also failed:', retryError);
+        }
+      }
+
       // Provide more helpful error messages based on error type
       let errorMessage = 'Sorry, I encountered an error. Please try again.';
       if (error.message?.includes('Network')) {
@@ -258,7 +289,7 @@ const CropAdvisor = () => {
       } else if (error.response?.status === 500) {
         errorMessage = 'The server encountered an issue. Please try again in a moment.';
       } else if (error.response?.status === 404) {
-        errorMessage = 'The AI service is currently unavailable. Please try again later.';
+        errorMessage = 'Session expired. Please try again - a new session has been created.';
       }
 
       setMessages(prev => [...prev, {

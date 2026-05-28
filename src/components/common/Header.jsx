@@ -2,7 +2,6 @@ import { useApp } from '@contexts/AppContext';
 import { useLocation as useLocationContext } from '@contexts/LocationContext';
 import { useNotifications } from '@contexts/NotificationContext';
 import { useUser } from '@contexts/UserContext';
-import useTranslation from '@utils/translations';
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 
@@ -22,13 +21,11 @@ const Header = () => {
     const routeLocation = useLocation(); // React Router location
     const {
         notifications,
-        unreadCount,
         markAsRead,
         markAllAsRead,
         clearAll,
         fetchNotifications
     } = useNotifications();
-    const { t } = useTranslation();
 
     // Get current page info based on route
     const currentPage = routeInfo[routeLocation.pathname] || { name: 'Dashboard', icon: 'fa-home', gradient: 'from-blue-500 to-cyan-500' };
@@ -42,7 +39,7 @@ const Header = () => {
     const navigate = useNavigate();
 
     // User context
-    const { user, isGuest, isAuthenticated, logout } = useUser();
+    const { user, isGuest, logout } = useUser();
 
     // Removed infinite loop useEffect
     // Initial fetch is handled by NotificationContext
@@ -50,39 +47,7 @@ const Header = () => {
 
     // Update local state when notifications change
     useEffect(() => {
-        // Mock notifications as fallback if needed, but aim to use real data
-        const mockNotifications = [
-            { id: 1, title: 'Weather Alert', message: 'High temperature expected tomorrow (38°C)', type: 'warning', read: false, created_at: new Date().toISOString() },
-            { id: 2, title: 'Crop Advisory', message: 'Optimal irrigation time: 6:00 AM - 8:00 AM', type: 'info', read: false, created_at: new Date(Date.now() - 3600000).toISOString() },
-            { id: 3, title: 'Yield Forecast', message: 'New yield prediction available for your field', type: 'success', read: true, created_at: new Date(Date.now() - 86400000).toISOString() },
-            { id: 4, title: 'Market Update', message: 'Wheat prices up by 5% this week', type: 'info', read: true, created_at: new Date(Date.now() - 172800000).toISOString() },
-            { id: 5, title: 'System Maintenance', message: 'Scheduled maintenance tonight at 2 AM', type: 'warning', read: true, created_at: new Date(Date.now() - 259200000).toISOString() },
-            { id: 6, title: 'Soil Health', message: 'Nitrogen levels optimal in Sector 4', type: 'success', read: true, created_at: new Date(Date.now() - 345600000).toISOString() },
-            { id: 7, title: 'New Feature', message: 'Check out the new AI chat assistant!', type: 'info', read: true, created_at: new Date(Date.now() - 432000000).toISOString() },
-        ];
-
-        let sourceNotifications = [];
-        if (notifications && notifications.length > 0) {
-            sourceNotifications = notifications;
-        } else if (!notifications) {
-            // Only use mocks if notifications is null/undefined (not just empty array from server)
-            // But we can mix them? No, let's stick to server data if fetch happened.
-            sourceNotifications = mockNotifications;
-        } else {
-            // notifications is [], means server returned empty.
-            // If we want to show MOCKS for demo purposes even if server is empty:
-            // sourceNotifications = mockNotifications; 
-            // Better: use server data. If empty, it's empty.
-            sourceNotifications = [];
-        }
-
-        // Apply fallback if really needed (e.g. for demo)
-        // Apply fallback if really needed (e.g. for demo)
-        if (sourceNotifications.length === 0 && process.env.NODE_ENV === 'development') {
-            // sourceNotifications = mockNotifications; 
-        }
-
-        setLocalNotifications(sourceNotifications);
+        setLocalNotifications(Array.isArray(notifications) ? notifications : []);
     }, [notifications]);
 
     useEffect(() => {
@@ -184,6 +149,13 @@ const Header = () => {
 
     const getNotificationIcon = (type) => {
         switch (type) {
+            case 'welcome': return { icon: 'fa-hand-sparkles', color: 'text-white', bg: 'bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-500/30' };
+            case 'weather_alert': return { icon: 'fa-cloud-sun-rain', color: 'text-white', bg: 'bg-gradient-to-br from-orange-400 to-red-500 shadow-lg shadow-orange-500/30' };
+            case 'yield_report': return { icon: 'fa-chart-line', color: 'text-white', bg: 'bg-gradient-to-br from-green-400 to-emerald-500 shadow-lg shadow-green-500/30' };
+            case 'disease_pest': return { icon: 'fa-bug', color: 'text-white', bg: 'bg-gradient-to-br from-red-400 to-pink-500 shadow-lg shadow-red-500/30' };
+            case 'harvest_reminder': return { icon: 'fa-wheat-awn', color: 'text-white', bg: 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/30' };
+            case 'crop_recommendation': return { icon: 'fa-seedling', color: 'text-white', bg: 'bg-gradient-to-br from-lime-400 to-green-500 shadow-lg shadow-lime-500/30' };
+            case 'farming_tip': return { icon: 'fa-lightbulb', color: 'text-white', bg: 'bg-gradient-to-br from-yellow-400 to-amber-500 shadow-lg shadow-yellow-500/30' };
             case 'warning': return { icon: 'fa-exclamation-triangle', color: 'text-white', bg: 'bg-gradient-to-br from-amber-400 to-orange-500 shadow-lg shadow-amber-500/30' };
             case 'error': return { icon: 'fa-times-circle', color: 'text-white', bg: 'bg-gradient-to-br from-red-400 to-pink-500 shadow-lg shadow-red-500/30' };
             case 'success': return { icon: 'fa-check-circle', color: 'text-white', bg: 'bg-gradient-to-br from-emerald-400 to-teal-500 shadow-lg shadow-emerald-500/30' };
@@ -330,7 +302,7 @@ const Header = () => {
                                                 <i className="fas fa-bell-slash text-2xl text-gray-400 dark:text-slate-600"></i>
                                             </div>
                                             <p className="font-semibold text-gray-600 dark:text-slate-400">No notifications</p>
-                                            <p className="text-sm text-gray-500 dark:text-slate-500 mt-1">You're all caught up!</p>
+                                            <p className="text-sm text-gray-500 dark:text-slate-500 mt-1">You&apos;re all caught up!</p>
                                         </div>
                                     )}
                                 </div>
